@@ -23,21 +23,31 @@ jobs:
         run: |
           node <<'NODE'
           const { chromium } = require('playwright');
+          let stage = 'проверка секретов';
           (async () => {
             if (!process.env.RIVIERE_LOGIN || !process.env.RIVIERE_PASSWORD || !process.env.RIVIERE_ACCOUNT) throw new Error('Не настроены секреты GitHub.');
             const browser = await chromium.launch({headless: true});
             try {
               const page = await browser.newPage();
               page.setDefaultTimeout(20000);
+              stage = 'открытие сайта';
               await page.goto('https://riviere-fw.com/', {waitUntil:'domcontentloaded'});
+              stage = 'открытие формы входа';
               await page.getByRole('button', {name:'ВХОД', exact:true}).click();
               const form = page.locator('#ajax-login-form');
+              stage = 'заполнение логина';
               await form.getByPlaceholder('Логин').fill(process.env.RIVIERE_LOGIN);
+              stage = 'заполнение пароля';
               await form.getByPlaceholder('Пароль').fill(process.env.RIVIERE_PASSWORD);
+              stage = 'отправка формы входа';
               await form.locator('#login-btn-submit').click();
+              stage = 'ожидание входа';
               await page.getByRole('link', {name:/Кабинет/}).waitFor({timeout:30000});
+              stage = 'открытие кабинета';
               await page.goto('https://riviere-fw.com/api/index', {waitUntil:'domcontentloaded'});
+              stage = 'проверка аккаунта';
               await page.locator('#page-overview').getByRole('heading', {name:process.env.RIVIERE_ACCOUNT, exact:true}).waitFor();
+              stage = 'проверка награды';
               const button = page.locator('#page-overview button').filter({hasText:/Эхо/i});
               if (await button.count() !== 1) throw new Error('Кнопка Эхо не найдена или неоднозначна.');
               if ((await button.innerText()).includes('Эхо получено')) {
@@ -49,6 +59,6 @@ jobs:
               await page.getByText('Эхо получено', {exact:false}).first().waitFor({timeout:20000});
               console.log('Сайт подтвердил получение Эхо.');
             } finally { await browser.close(); }
-          })().catch(() => { console.error('Получить Эхо не удалось: проверьте вход, проверку сайта и интерфейс кабинета.'); process.exitCode = 1; });
+          })().catch(() => { console.error('Получить Эхо не удалось. Этап: ' + stage); process.exitCode = 1; });
           NODE
 
