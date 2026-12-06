@@ -44,7 +44,17 @@ jobs:
               stage = 'отправка формы входа';
               await form.locator('#login-btn-submit').click();
               stage = 'ожидание входа';
-              await page.getByRole('link', {name:/Кабинет/}).waitFor({timeout:30000});
+              try {
+                await page.getByRole('link', {name:/Кабинет/i}).waitFor({timeout:30000});
+              } catch (e) {
+                const info = await page.evaluate(() => {
+                  const f = document.querySelector('#ajax-login-form');
+                  const t = (f?.innerText || '').toLowerCase();
+                  return { captcha: !!document.querySelector('iframe[src*="captcha"], iframe[src*="turnstile"], .cf-turnstile, [class*="captcha"]'), invalidCredentials: /неверн|неправильн/.test(t), verification: /провер|капч|captcha/.test(t), error: /ошибк|ошибка/.test(t) };
+                });
+                console.log('Диагностика формы:', JSON.stringify(info));
+                throw e;
+              }
               stage = 'открытие кабинета';
               await page.goto('https://riviere-fw.com/api/index', {waitUntil:'domcontentloaded'});
               stage = 'проверка аккаунта';
