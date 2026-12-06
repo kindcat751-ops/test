@@ -33,9 +33,9 @@ jobs:
               stage = 'открытие сайта';
               const response = await page.goto('https://riviere-fw.com/', {waitUntil:'domcontentloaded'});
               console.log('HTTP status:', response?.status());
-              console.log('Login button count:', await page.getByRole('button', {name:'ВХОД', exact:true}).count());
+              console.log('Login button count:', await page.getByRole('button', {name:/^вход$/i}).count());
               stage = 'открытие формы входа';
-              await page.getByRole('button', {name:'ВХОД', exact:true}).click();
+              await page.getByRole('button', {name:/^вход$/i}).click();
               const form = page.locator('#ajax-login-form');
               stage = 'заполнение логина';
               await form.getByPlaceholder('Логин').fill(process.env.RIVIERE_LOGIN);
